@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: nexus
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: nexus-local-only
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - "nexus-db:/var/lib/postgresql/data"
+      - "./backend/sql/init-postgres.sql:/docker-entrypoint-initdb.d/001-init.sql:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["nexus-redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  opa:
+    image: openpolicyagent/opa:1.0.0
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "/policy/nexus.rego"]
+    volumes: ["./backend/opa/nexus.rego:/policy/nexus.rego:ro"]
+    ports: ["127.0.0.1:8181:8181"]
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://nexus_app:nexus-app-local-only@db:5432/nexus
+      NEXUS_MIGRATION_DATABASE_URL: postgresql+psycopg://nexus:nexus-local-only@db:5432/nexus
+      REDIS_URL: redis://redis:6379/0
+      OPA_URL: http://opa:8181
+      NEXUS_ENVIRONMENT: ${NEXUS_ENVIRONMENT:-development}
+      NEXUS_MCP_ALLOWED_HOSTS: ${NEXUS_MCP_ALLOWED_HOSTS:-}
+      NEXUS_MCP_ALLOWED_ORIGINS: ${NEXUS_MCP_ALLOWED_ORIGINS:-}
+      NEXUS_CAPABILITY_SIGNING_SECRET: ${NEXUS_CAPABILITY_SIGNING_SECRET:?Set NEXUS_CAPABILITY_SIGNING_SECRET in .env}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-noreply@example.test}
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      opa: {condition: service_started}
+    restart: unless-stopped
+volumes:
+  nexus-db:
+  nexus-redis:

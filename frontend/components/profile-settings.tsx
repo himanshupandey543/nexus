@@ -1,0 +1,6 @@
+"use client";
+import {useEffect,useState} from "react";
+import {RouteContent} from "@/components/route-content";
+import {apiFetch} from "@/lib/api";
+type Profile={email:string;role:string;organization_name:string;organization_id:string};
+export function ProfileSettings(){const[profile,setProfile]=useState<Profile|null>(null),[error,setError]=useState("");useEffect(()=>{apiFetch("/api/auth/me").then(async r=>{if(!r.ok)throw new Error("Profile is unavailable for this session");setProfile(await r.json())}).catch(e=>setError(e instanceof Error?e.message:"Profile is unavailable"))},[]);return <RouteContent title="Profile settings" description="Current authenticated identity and organization membership.">{error&&<div className="notice" role="alert">{error}</div>}{!profile?<p className="muted">Loading profile…</p>:<div className="panel"><div className="panel-title">Signed-in account</div><p>Email: <b>{profile.email}</b></p><p>Organization: <b>{profile.organization_name}</b></p><p>Role: <b>{profile.role}</b></p><p className="muted mono">Organization ID · {profile.organization_id}</p><p className="muted">Profile edits and MFA enrollment are not enabled in this build. Password recovery is available from the sign-in page.</p></div>}</RouteContent>}

@@ -1,0 +1,2 @@
+"use client";
+export default function ApplicationError({reset}:{error:Error&{digest?:string};reset:()=>void}){return <main className="content"><div className="eyebrow">500 / SYSTEM ERROR</div><h1>AN INTERNAL SYSTEM FAILURE OCCURRED.</h1><p className="muted">The request could not be completed. Internal diagnostic details are hidden.</p><button className="button primary" onClick={()=>reset()}>Try again</button> <a className="button" href="/app">Return to dashboard</a></main>}
