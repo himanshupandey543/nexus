@@ -111,7 +111,33 @@ SessionLocal = sessionmaker(engine, expire_on_commit=False)
 password_hash = PasswordHash.recommended()
 SESSION_TTL = timedelta(hours=8)
 COOKIE_SECURE = os.getenv("NEXUS_COOKIE_SECURE", "false").lower() == "true"
-FRONTEND_ORIGIN = os.getenv("NEXUS_FRONTEND_ORIGIN", "http://localhost:3000")
+_frontend_origin_override = os.getenv("NEXUS_FRONTEND_ORIGIN", "")
+
+
+def _https_origin_from_domain(domain: str) -> str:
+    host = domain.strip().removeprefix("https://").removesuffix("/")
+    return f"https://{host}" if host else ""
+
+
+_vercel_frontend_origins = [
+    origin
+    for name in (
+        "VERCEL_PROJECT_PRODUCTION_URL",
+        "VERCEL_BRANCH_URL",
+        "VERCEL_URL",
+    )
+    if (origin := _https_origin_from_domain(os.getenv(name, "")))
+]
+FRONTEND_ORIGINS = (
+    [
+        origin.strip().rstrip("/")
+        for origin in _frontend_origin_override.split(",")
+        if origin.strip()
+    ]
+    if _frontend_origin_override
+    else list(dict.fromkeys(_vercel_frontend_origins or ["http://localhost:3000"]))
+)
+FRONTEND_ORIGIN = FRONTEND_ORIGINS[0]
 if (
     os.getenv("NEXUS_ENVIRONMENT", "development").lower() == "production"
     and not COOKIE_SECURE
@@ -530,7 +556,7 @@ def check_opa_health() -> None:
 app = FastAPI(title="NEXUS API", version="0.1.0", docs_url="/docs", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[FRONTEND_ORIGIN],
+    allow_origins=FRONTEND_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=[
@@ -2910,7 +2936,7 @@ def mark_notification_read(
 @app.websocket("/api/notifications/stream")
 async def notification_stream(websocket: WebSocket):
     origin = websocket.headers.get("origin")
-    if origin and origin != FRONTEND_ORIGIN:
+    if origin and origin not in FRONTEND_ORIGINS:
         await websocket.close(code=4403)
         return
     raw_session = websocket.cookies.get("nexus_session")

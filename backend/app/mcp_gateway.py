@@ -27,6 +27,11 @@ _default_origins = [
     "http://[::1]:*",
 ]
 _production = os.getenv("NEXUS_ENVIRONMENT", "development").lower() == "production"
+_vercel_domains = [
+    os.getenv(name, "").strip().removeprefix("https://").removesuffix("/")
+    for name in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "VERCEL_BRANCH_URL")
+    if os.getenv(name, "").strip()
+]
 _allowed_hosts = [
     value.strip()
     for value in os.getenv("NEXUS_MCP_ALLOWED_HOSTS", "").split(",")
@@ -37,6 +42,10 @@ _allowed_origins = [
     for value in os.getenv("NEXUS_MCP_ALLOWED_ORIGINS", "").split(",")
     if value.strip()
 ]
+if _production and not _allowed_hosts:
+    _allowed_hosts = _vercel_domains
+if _production and not _allowed_origins:
+    _allowed_origins = [f"https://{domain}" for domain in _vercel_domains]
 if _production and (not _allowed_hosts or not _allowed_origins):
     raise RuntimeError(
         "NEXUS_MCP_ALLOWED_HOSTS and NEXUS_MCP_ALLOWED_ORIGINS must be set in production"

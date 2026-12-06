@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 
 export function middleware(request:NextRequest){
   const nonce=btoa(crypto.randomUUID());
-  const apiOrigin=process.env.NEXT_PUBLIC_API_URL?new URL(process.env.NEXT_PUBLIC_API_URL).origin:"http://localhost:8000";
+  const apiOrigin=process.env.NEXT_PUBLIC_API_URL?new URL(process.env.NEXT_PUBLIC_API_URL).origin:request.nextUrl.origin;
   const websocketOrigin=apiOrigin.replace(/^http:/,"ws:").replace(/^https:/,"wss:");
   const directives=[
     "default-src 'self'",

@@ -38,7 +38,7 @@ export function NotificationCenter({ enabled }: { enabled: boolean }) {
     let stopped = false;
     const connect = () => {
       if (stopped || !enabled) return;
-      const target = new URL("/api/notifications/stream", API);
+      const target = new URL("/api/notifications/stream", API || window.location.origin);
       target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
       socket = new WebSocket(target);
       socket.onopen = () => setConnected(true);
