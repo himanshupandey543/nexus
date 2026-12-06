@@ -21,4 +21,6 @@
     "typescript": "^5.7.0"
   },
   "overrides": {
-    "pos
+    "postcss": "^8.5.23"
+  }
+}

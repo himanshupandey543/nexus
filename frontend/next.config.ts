@@ -15,4 +15,4 @@ const config: NextConfig = {
     }];
   },
 };
-export d
+export default config;
