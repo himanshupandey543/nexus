@@ -9,6 +9,7 @@
       "root": "backend",
       "framework": "fastapi",
       "entrypoint": "app.main:app",
+      "installCommand": "pip install -r requirements.txt",
       "bindings": [
         {
           "type": "service",
