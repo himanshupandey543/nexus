@@ -1,0 +1,2 @@
+"use client";
+export default function GlobalError({reset}:{error:Error&{digest?:string};reset:()=>void}){return <html><body style={{background:"#08090d",color:"#f2f1f7",fontFamily:"sans-serif",padding:48}}><p style={{color:"#9d84ff"}}>NEXUS / SYSTEM</p><h1>AN INTERNAL SYSTEM FAILURE OCCURRED.</h1><p>The request could not be completed. No diagnostic details are exposed here.</p><p>Incident reference: <code>NX-{Date.now().toString(36).toUpperCase()}</code></p><button onClick={()=>reset()}>Try again</button></body></html>}

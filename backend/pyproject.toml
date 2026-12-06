@@ -1,0 +1,3 @@
+[tool.ruff.lint]
+# FastAPI's dependency-injection convention intentionally calls Depends in endpoint defaults.
+ignore = ["B008"]

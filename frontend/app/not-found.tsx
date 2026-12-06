@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { MarketingNav } from "@/components/marketing-nav";
+export default function NotFound(){return <><MarketingNav/><main className="content" style={{paddingTop:100}}><div className="eyebrow">404 / ROUTE UNRESOLVED</div><h1 style={{font:"500 clamp(42px,7vw,78px) var(--display)",letterSpacing:"-.06em"}}>THIS ROUTE DOES NOT EXIST.</h1><p className="muted">The resource you’re trying to access could not be located in the NEXUS network.</p><div className="hero-actions"><Link className="button primary" href="/app">Return to dashboard</Link><Link className="button" href="/">Return to homepage</Link></div></main></>}
